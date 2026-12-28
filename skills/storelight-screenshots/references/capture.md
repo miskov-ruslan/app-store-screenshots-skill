@@ -39,17 +39,23 @@ xcrun simctl status_bar booted clear
 
 ## Android emulator or device
 
-On a real phone ask the user before you run these commands: they change its settings. With several devices connected, add `-s <serial>` from `adb devices` to each command.
+On a real phone ask the user before you run these commands: they change its settings. With several devices connected, put `-s <serial>` from `adb devices` right after `adb` in each command.
+
+If `adb` is not found, call it by its full path: it is in `platform-tools` inside the Android SDK. The SDK folder is `$ANDROID_HOME`, `sdk.dir` in the project's `local.properties` (`android/local.properties` in Flutter and React Native) or, on macOS, usually `~/Library/Android/sdk`.
 
 ```bash
 mkdir -p store-screenshots/raw
 
-# Clean status bar (demo mode)
+# Clean status bar (demo mode): 9:41, full battery, Wi-Fi, no notification icons
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
 adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+
+# Grant a permission before you open the app, so its dialog does not cover the screen
+adb shell pm grant com.example.myapp android.permission.POST_NOTIFICATIONS
 
 # One command per screen
 adb exec-out screencap -p > store-screenshots/raw/01-home.png
@@ -58,6 +64,19 @@ adb exec-out screencap -p > store-screenshots/raw/01-home.png
 adb shell am broadcast -a com.android.systemui.demo -e command exit
 adb shell settings put global sysui_demo_allowed 0
 ```
+
+`pm grant` works only for a permission the app declares and that Android asks the user for (notifications: Android 13 and later). Demo mode hides the mobile signal, and that is fine: the icon it can show instead may stay white on a light screen. Phones from makers other than Google may ignore some demo mode commands, so look at the first picture.
+
+To reach a screen, use a deep link or tap. Take the coordinates from the `bounds` of the element, not from a guess:
+
+```bash
+adb shell "am start -W -a android.intent.action.VIEW -d 'myapp://settings' com.example.myapp"
+
+adb exec-out uiautomator dump /dev/tty   # elements on the screen: text, content-desc and bounds
+adb shell input tap 540 1200
+```
+
+If the dump is empty or has no useful labels, ask the user to open the screen and tell you when it is ready.
 
 ## Check the files
 

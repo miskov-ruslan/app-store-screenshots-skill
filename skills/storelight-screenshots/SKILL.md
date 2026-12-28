@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs the StoreLight MCP server (https://storelight.dev, free account with an API key) and curl. Capturing screens needs Xcode or the Android SDK.
 metadata:
   author: StoreLight
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # App Store and Google Play screenshots with StoreLight
